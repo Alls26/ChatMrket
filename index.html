@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ChatMrket</title>
+<meta name="claude:search" content="ChatMrket est une place de marché de confiance pour le Gabon. On y publie des annonces, on consulte les produits par ville, on contacte les vendeurs sur WhatsApp et on suit le classement des meilleurs vendeurs. Prototype de réseau social de vente, proche de Marketplace ou Leboncoin.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#07161f;--card:#0d2430;--tx:#e8f4f1;--mu:#8fb0ad;--br:#17384a;--pr:#19c37d;--pt:#03140f;--gold:#ffd23f}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#07161f;--card:#0d2430;--tx:#e8f4f1;--mu:#8fb0ad;--br:#17384a;--pr:#19c37d;--pt:#03140f;--gold:#ffd23f}}
+:root[data-theme="dark"]{--bg:#07161f;--card:#0d2430;--tx:#e8f4f1;--mu:#8fb0ad;--br:#17384a;--pr:#19c37d;--pt:#03140f;--gold:#ffd23f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:76px}
+header{position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);padding:12px 16px 8px;z-index:5}
+h1{margin:0;font-size:22px}h1 span{color:var(--pr)}
+.sub{color:var(--mu);font-size:13px}
+main{padding:4px 16px 16px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--br);border-radius:20px;padding:14px;margin:10px 0;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{border:1px solid var(--br);background:var(--card);color:var(--tx);padding:7px 12px;border-radius:99px;font-size:14px}
+.chip.on{background:linear-gradient(135deg,var(--pr),#1fa2e0);color:var(--pt);border-color:transparent}
+.price{font-weight:700;color:var(--pr);font-size:18px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mu);border:1px solid var(--br)}
+.ok{color:var(--pr);border-color:var(--pr)}
+.sold{opacity:.55}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--br);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;margin:4px 0 10px}
+label{font-size:13px;color:var(--mu)}
+.btn{display:inline-block;border:0;background:linear-gradient(135deg,var(--pr),#1fa2e0);color:var(--pt);padding:11px 16px;border-radius:10px;font:600 15px inherit;font-family:inherit;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--br)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--br);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;border:0;background:none;color:var(--mu);padding:10px 0;font:inherit;font-size:12px}
+nav button.on{color:var(--pr);font-weight:700}
+nav b{display:block;font-size:20px}
+.rank{display:flex;gap:12px;align-items:center}
+.n{width:34px;height:34px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:700}
+.n.g{background:var(--gold);color:#1a1200}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.ph{flex:0 0 85%;width:85%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;scroll-snap-align:start;background:var(--bg)}
+.note{font-size:13px;color:var(--mu);background:var(--card);border:1px dashed var(--br);border-radius:10px;padding:10px;margin:10px 0}
+</style>
+</head>
+<body>
+<header><h1 onclick="logoTap()">Chat<span>Mrket</span></h1><div class="sub">Achète et vends en confiance au Gabon</div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+var KEY="chatmrket_v1",S;
+var seed={ads:[
+{id:1,t:"iPhone 12 128 Go, très bon état",p:180000,c:"Port-Gentil",k:"Téléphones",d:"Batterie 88 %, chargeur d’origine, boîte incluse.",s:"Mireille K.",ph:"24100000001",v:1,sold:0},
+{id:2,t:"Canapé 3 places gris",p:120000,c:"Libreville",k:"Maison",d:"Peu utilisé, livraison possible dans la ville.",s:"Boutique Ngomo",ph:"24100000002",v:1,sold:0},
+{id:3,t:"Sac de riz 25 kg",p:17500,c:"Port-Gentil",k:"Alimentation",d:"Prix de gros à partir de 10 sacs.",s:"Boutique Ngomo",ph:"24100000002",v:1,sold:1},
+{id:4,t:"Pagne wax, 6 yards",p:15000,c:"Port-Gentil",k:"Mode",d:"Plusieurs motifs disponibles.",s:"Mireille K.",ph:"24100000001",v:1,sold:1},
+{id:5,t:"Ordinateur portable HP 15 pouces",p:210000,c:"Libreville",k:"Informatique",d:"8 Go RAM, SSD 256 Go.",s:"Boutique Ngomo",ph:"24100000002",v:1,sold:1},
+{id:6,t:"Robe de soirée taille M",p:25000,c:"Port-Gentil",k:"Mode",d:"Portée une seule fois.",s:"Mireille K.",ph:"24100000001",v:1,sold:1}
+],me:{name:"",ph:"",c:"Port-Gentil"}};
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.ads)S=JSON.parse(JSON.stringify(seed));
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){return false}}
+function esc(x){return String(x).replace(/[&<>"']/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]})}
+function f(n){return Number(n).toLocaleString("fr-FR")+" FCFA"}
+var tab="home",city="Toutes",cat="Toutes";
+var cities=["Port-Gentil","Libreville","Lambaréné","Omboué","Ntoum","Owendo","Akanda"];
+var cats=["Toutes","Téléphones","Informatique","Mode","Maison","Alimentation","Autre"];
+var tabs=[["home","🛍️","Annonces"],["sell","➕","Vendre"],["rank","🏆","Classement"],["me","👤","Profil"]];
+function go(t){tab=t;draw();window.scrollTo(0,0)}
+function draw(){purge();
+if(tab!="admin"&&(!S.me.name||!S.me.ph)){document.getElementById("nav").innerHTML="";document.getElementById("app").innerHTML=(mode=="login"?login():signup());return}
+document.getElementById("nav").innerHTML=tabs.slice(0,2).concat([["chat","💬","Messages"]],tabs.slice(2)).map(function(x){return '<button class="'+(tab==x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')"><b>'+x[1]+'</b>'+x[2]+'</button>'}).join("");
+document.getElementById("app").innerHTML={home:home,sell:sell,chat:chatTab,rank:rank,me:me,admin:adminView}[tab]();
+}
+function card(a){
+var wa="https://wa.me/"+a.ph+"?text="+encodeURIComponent("Bonjour, je suis intéressé(e) par : "+a.t+" (ChatMrket)");
+var mine=S.me.name&&a.s==S.me.name;
+return '<div class="card '+(a.sold?"sold":"")+'"><div class="row" style="justify-content:space-between"><b>'+esc(a.t)+'</b>'+(a.sold?'<span class="tag">Vendu</span>':'')+'</div>'
++gal(a)+'<div class="price">'+f(a.p)+'</div><p style="margin:6px 0">'+esc(a.d)+'</p>'
++'<div class="row"><span class="tag">📍 '+esc(a.c)+'</span><span class="tag">'+esc(a.k)+'</span>'+(a.sold?'':'<span class="tag">Qté : '+qty(a)+'</span>')+'</div>'
++'<div class="row" style="margin-top:10px;justify-content:space-between"><span>'+avt(a.ph==S.me.ph?S.me.av:"",a.s)+esc(a.s)+' '+(isV(a.ph,a.v)?'<span class="tag ok">✓ Vérifié</span>':'<span class="tag">Non vérifié</span>')+'</span>'
++(mine?mineBtns(a):(a.sold?'':'<a class="btn" href="'+wa+'" target="_blank" rel="noopener">WhatsApp</a>'))+'</div></div>';
+}
+function home(){
+var l=S.ads.filter(function(a){return(city=="Toutes"||a.c==city)&&(cat=="Toutes"||a.k==cat)}).sort(function(a,b){return a.sold-b.sold||b.id-a.id});
+return '<select onchange="city=this.value;draw()" aria-label="Ville">'+["Toutes"].concat(cities).map(function(c){return '<option value="'+c+'" '+(city==c?"selected":"")+'>'+(c=="Toutes"?"📍 Toutes les villes":c)+'</option>'}).join("")+'</select>'
++'<div class="row" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px">'+cats.map(function(c){return '<button class="chip '+(cat==c?"on":"")+'" style="white-space:nowrap" onclick="cat=\''+c+'\';draw()">'+c+'</button>'}).join("")+'</div>'
++'<div class="note">Version de démonstration : les annonces « exemple » sont fictives.</div>'
++(l.length?l.map(card).join(""):'<p class="sub">Aucune annonce pour ce filtre.</p>');
+}
+function sell(){
+if(!S.me.name||!S.me.ph)return '<div class="card"><b>Crée d’abord ton profil</b><p class="sub">Les acheteurs doivent savoir qui tu es. Ton numéro sert au bouton WhatsApp.</p><button class="btn" onclick="go(\'me\')">Créer mon profil</button></div>';
+return '<div class="card"><b>Publier une annonce</b><br><br>'+photoBox()+'<label>Titre</label><input id="t" maxlength="70" placeholder="Ex : Télévision 40 pouces">'
++'<label>Prix (FCFA)</label><input id="p" type="number" inputmode="numeric">'
++'<label>Quantité disponible</label><input id="q" type="number" inputmode="numeric" min="1" value="1">'
++'<label>Catégorie</label><select id="k">'+cats.slice(1).map(function(c){return '<option>'+c+'</option>'}).join("")+'</select>'
++'<label>Ville</label><select id="c">'+cities.map(function(c){return '<option>'+c+'</option>'}).join("")+'</select>'
++'<label>Description</label><textarea id="d" rows="3" maxlength="300" placeholder="État, quartier, livraison…"></textarea>'
++'<button class="btn" onclick="pub()">Publier</button></div>';
+}
+function pub(){
+var t=document.getElementById("t").value.trim(),p=+document.getElementById("p").value;
+var q=Math.floor(+document.getElementById("q").value);if(!t||!p){document.getElementById("t").placeholder="Titre et prix obligatoires";return}if(!(q>=1)){document.getElementById("cnt").textContent="Entre une quantité d’au moins 1.";return}
+S.ads.push({id:Date.now(),t:t,p:p,c:document.getElementById("c").value,k:document.getElementById("k").value,d:document.getElementById("d").value.trim(),s:S.me.name,ph:S.me.ph,v:0,sold:0,q:q,sn:0,im:pics.slice()});
+if(!save()){S.ads.pop();document.getElementById("cnt").textContent="Mémoire pleine : enlève des photos ou supprime d’anciennes annonces.";return}pics=[];city="Toutes";cat="Toutes";go("home");
+}
+var dAsk=0;
+function qty(a){return a.q==null?1:a.q}
+function mineBtns(a){var d='<button class="btn ghost" style="color:#d33" onclick="askDel('+a.id+')">'+(dAsk==a.id?"Confirmer ?":"Supprimer")+'</button>';if(a.sold)return d;return '<div class="row">'+(qty(a)>1?'<button class="btn ghost" onclick="sell1('+a.id+')">1 vendu</button>':'')+'<button class="btn ghost" onclick="mark('+a.id+')">'+(qty(a)>1?"Tout vendu":"Marquer vendu")+'</button>'+d+'</div>'}
+function sell1(id){S.ads.forEach(function(a){if(a.id==id){a.sn=(a.sn||0)+1;a.q=qty(a)-1;if(a.q<=0)a.sold=1}});save();draw()}
+function askDel(id){if(dAsk==id){S.ads=S.ads.filter(function(a){return a.id!=id});dAsk=0;save()}else dAsk=id;draw()}
+function mark(id){S.ads.forEach(function(a){if(a.id==id){a.sn=(a.sn||0)+qty(a);a.q=0;a.sold=1}});save();draw()}
+function rank(){
+var m={};S.ads.concat((S.hist||[]).map(function(h){return{s:h.s,ph:h.ph,v:h.v,sold:1}})).forEach(function(a){if(!m[a.s])m[a.s]={n:a.s,v:isV(a.ph,a.v),s:0,a:0};m[a.s].a++;m[a.s].s+=(a.sn!=null?a.sn:(a.sold?1:0))});
+var l=Object.values(m).sort(function(a,b){return b.s-a.s||b.a-a.a});
+return '<h3 style="margin:8px 0 0">Meilleurs vendeurs</h3><div class="sub">Classement par nombre de ventes. Le vendeur n°1 de l’année sera mis en avant.</div>'
++l.map(function(x,i){return '<div class="card rank"><div class="n '+(i==0?"g":"")+'">'+(i+1)+'</div><div style="flex:1"><b>'+esc(x.n)+'</b> '+(x.v?'<span class="tag ok">✓ Vérifié</span>':'')+'<div class="sub">'+x.s+' vente(s) · '+x.a+' annonce(s)</div></div>'+(i==0?'🥇':'')+'</div>'}).join("");
+}
+function me(){
+return '<div class="card"><b>Mon profil</b><br><br>'+avProfile()+'<label>Nom ou nom de boutique</label><input id="n" value="'+esc(S.me.name)+'" maxlength="40">'
++'<label>Numéro WhatsApp</label>'+pf(S.me.ph.replace(/^241/,""))+''
++'<label>Ville</label><select id="v">'+cities.map(function(c){return '<option '+(S.me.c==c?"selected":"")+'>'+c+'</option>'}).join("")+'</select>'
++'<button class="btn" onclick="saveMe()">Enregistrer</button></div>'
++'<div class="note">🛡️ Bientôt : badge « Vérifié » avec pièce d’identité, avis des acheteurs et paiement sécurisé (l’argent n’est libéré qu’à la réception du produit).</div>'
++'<button class="btn ghost" onclick="logout()">Se déconnecter</button> <button class="btn ghost" style="color:#d33" onclick="delAcc()">'+(delAsk?"Confirmer la suppression":"Supprimer mon compte")+'</button>';
+}
+function chatTab(){
+var it=[["💬","Discuter","Écrire à un vendeur ou à un acheteur dans l’app"],["📞","Appels audio","Appeler sans quitter ChatMrket"],["🎥","Appels vidéo","Montrer un produit en direct"],["👥","Groupes","Groupes entre vendeurs, par ville ou par produit"]];
+return '<h3 style="margin:8px 0 0">Messages</h3><div class="sub">Bientôt disponible dans ChatMrket</div>'+it.map(function(x){return '<div class="card rank"><div class="n">'+x[0]+'</div><div style="flex:1"><b>'+x[1]+'</b><div class="sub">'+x[2]+'</div></div><span class="tag">Bientôt</span></div>'}).join("")+'<div class="note">En attendant, utilise le bouton WhatsApp sur chaque annonce pour contacter un vendeur.</div>';
+}
+function isV(ph,v){return S.ver&&(ph in S.ver)?S.ver[ph]:v}
+function left(a){var h=Math.max(1,Math.ceil((259200000-(Date.now()-(a.st||Date.now())))/3600000));return h>24?Math.ceil(h/24)+" j":h+" h"}
+function purge(){}
+var adm=0,taps=0,lt=0;
+function logoTap(){if(Date.now()-lt>1500)taps=0;lt=Date.now();taps++;if(taps>=5){taps=0;tab="admin";draw()}}
+function admIn(){var p=document.getElementById("pin").value.trim(),e=document.getElementById("aerr");if(!S.pin){if(p.length<4){e.textContent="Au moins 4 chiffres.";return}S.pin=p;save();adm=1;draw();return}if(p!==S.pin){e.textContent="Code incorrect.";return}adm=1;draw()}
+function tv(ph){var a=S.ads.filter(function(x){return x.ph==ph})[0];S.ver=S.ver||{};S.ver[ph]=!isV(ph,a?a.v:0);save();draw()}
+function rmAd(id){S.ads=S.ads.filter(function(x){return x.id!=id});save();draw()}
+function adminView(){
+if(!adm)return '<div class="card" style="margin-top:20px"><h3 style="margin:0 0 8px">🔒 Espace admin</h3><div class="sub" style="margin-bottom:10px">'+(S.pin?"Entre ton code admin.":"Choisis ton code admin (4 chiffres ou plus).")+'</div><input id="pin" type="password" inputmode="numeric" placeholder="Code"><div id="aerr" class="sub" style="color:#d33;min-height:20px"></div><button class="btn" onclick="admIn()">'+(S.pin?"Entrer":"Créer le code")+'</button> <button class="btn ghost" onclick="go(\'home\')">Retour</button></div>';
+var u={};(S.accts||[]).forEach(function(a){u[a.ph]={n:a.name,ph:a.ph,c:a.c,av:a.av,k:0}});S.ads.forEach(function(a){if(!u[a.ph])u[a.ph]={n:a.s,ph:a.ph,c:a.c,k:0};u[a.ph].k++});
+var us=Object.values(u);
+return '<div class="row" style="justify-content:space-between;margin:8px 0"><h3 style="margin:0">🔒 Admin</h3><button class="btn ghost" onclick="adm=0;go(\'home\')">Quitter</button></div><div class="note">Ces données sont celles de ce téléphone. Avec un vrai serveur, tu verras ici tous les utilisateurs.</div>'
++'<h4 style="margin:14px 0 0">Utilisateurs ('+us.length+')</h4>'+us.map(function(x){var v=isV(x.ph,0)||S.ads.some(function(a){return a.ph==x.ph&&isV(a.ph,a.v)});return '<div class="card"><div>'+avt(x.av,x.n)+'<b>'+esc(x.n)+'</b> '+(v?'<span class="tag ok">✓ Vérifié</span>':'')+'</div><div class="sub">+'+esc(x.ph)+' · '+esc(x.c||"")+' · '+x.k+' annonce(s)</div><div class="row" style="margin-top:10px"><button class="btn ghost" onclick="tv(\''+esc(x.ph)+'\')">'+(v?"Retirer le badge":"Vérifier")+'</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/'+esc(x.ph)+'">WhatsApp</a></div></div>'}).join("")
++'<h4 style="margin:14px 0 0">Annonces ('+S.ads.length+')</h4>'+S.ads.map(function(a){return '<div class="card row" style="justify-content:space-between"><div><b>'+esc(a.t)+'</b><div class="sub">'+esc(a.s)+' · '+f(a.p)+(a.sold?' · vendu':'')+'</div></div><button class="btn ghost" style="color:#d33" onclick="rmAd('+Number(a.id)+')">Supprimer</button></div>'}).join("");
+}
+var pics=[],myav="";
+function shrink(file,max,q){return new Promise(function(ok,ko){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){var r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",q))};i.onerror=function(){ko()};i.src=u})}
+function gal(a){var n=a.im?a.im.length:0;if(!n)return "";return '<div class="gal" style="margin:8px 0">'+a.im.map(function(d){return '<img class="ph" loading="lazy" decoding="async" alt="" src="'+esc(d)+'">'}).join("")+'</div>'+(n>1?'<div class="sub">📷 '+n+' photos · glisse pour voir →</div>':'')}
+function avt(d,n){var s="width:34px;height:34px;border-radius:50%;vertical-align:middle;margin-right:6px;display:inline-grid;place-items:center;background:var(--br);font-weight:700;object-fit:cover";return d?'<img alt="" src="'+esc(d)+'" style="'+s+'">':'<span style="'+s+'">'+esc((n||"?").charAt(0).toUpperCase())+'</span>'}
+function prevHtml(){return pics.map(function(d,i){return '<div style="position:relative"><img alt="" src="'+d+'" style="width:68px;height:68px;object-fit:cover;border-radius:10px"><button onclick="rmPic('+i+')" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#d33;color:#fff;padding:0">×</button></div>'}).join("")}
+function photoBox(){return '<label>Photos (jusqu’à 20)</label><label class="btn ghost" style="display:block;text-align:center;margin:4px 0 8px">📷 Ajouter des photos<input type="file" accept="image/*" multiple hidden onchange="addPics(this)"></label><div id="prev" class="row" style="margin-bottom:4px">'+prevHtml()+'</div><div id="cnt" class="sub" style="margin-bottom:10px">'+pics.length+'/20 photos</div>'}
+function showPrev(msg){document.getElementById("prev").innerHTML=prevHtml();document.getElementById("cnt").textContent=msg||pics.length+"/20 photos"}
+function rmPic(i){pics.splice(i,1);showPrev()}
+function addPics(inp){var fs=[].slice.call(inp.files),i=0;function nx(){if(i>=fs.length||pics.length>=20){inp.value="";showPrev(pics.length>=20&&i<fs.length?"20 photos maximum":"");return}showPrev("Traitement des photos…");shrink(fs[i++],720,.65).then(function(d){pics.push(d);showPrev();nx()},function(){nx()})}nx()}
+function avBig(d){var s="width:88px;height:88px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--br);font-size:34px;margin:auto";return d?'<img alt="" src="'+esc(d)+'" style="'+s+'">':'<div style="'+s+'">👤</div>'}
+function avBox(d,ch){return '<div style="text-align:center;margin-bottom:14px"><label style="display:inline-block"><div id="avp">'+avBig(d)+'</div><input type="file" accept="image/*" hidden onchange="'+(ch||"pickAv")+'(this)"><div class="sub" style="margin-top:4px">📸 '+(d?"Changer la photo":"Ajouter une photo de profil")+'</div></label></div>'}
+function pickAv(inp){var f=inp.files[0];if(!f)return;shrink(f,200,.7).then(function(d){myav=d;document.getElementById("avp").innerHTML=avBig(d)})}
+function canAv(){return !S.me.av||Date.now()-(S.me.avt||0)>=172800000}
+function avProfile(){if(canAv())return avBox(S.me.av,"chgAv");var h=Math.ceil((172800000-(Date.now()-S.me.avt))/3600000);return '<div style="text-align:center;margin-bottom:14px">'+avBig(S.me.av)+'<div class="sub" style="margin-top:4px">📸 Tu pourras changer ta photo dans '+(h>24?Math.ceil(h/24)+" jour(s)":h+" h")+'</div></div>'}
+function chgAv(inp){var f=inp.files[0];if(!f)return;shrink(f,200,.7).then(function(d){S.me.av=d;S.me.avt=Date.now();S.accts=(S.accts||[]).filter(function(x){return x.ph!=S.me.ph});S.accts.push(S.me);save();draw()})}
+var mode="new",delAsk=0;
+function login(){
+return '<div class="card" style="margin-top:24px"><h2 style="margin:0 0 4px">Content de te revoir 👋</h2><div class="sub" style="margin-bottom:16px">Entre ton numéro WhatsApp pour te connecter.</div><label>Ton numéro WhatsApp</label>'+pf()+'<div id="err" class="sub" style="color:#d33;min-height:20px"></div><button class="btn" style="width:100%" onclick="doLogin()">Me connecter</button><button class="btn ghost" style="width:100%;margin-top:10px" onclick="mode=\'new\';draw()">Créer un compte</button></div><div class="note">ℹ️ Dans cette version de test, la connexion marche seulement sur le téléphone où le compte a été créé. Plus tard, tu pourras te connecter depuis n’importe quel téléphone.</div>';
+}
+function doLogin(){
+var h=norm(document.getElementById("h").value),a=(S.accts||[]).filter(function(x){return x.ph==h})[0];
+if(!a){document.getElementById("err").textContent="Aucun compte trouvé avec ce numéro. Crée un compte.";return}
+S.me=a;save();mode="new";go("home");
+}
+function logout(){
+if(S.me.ph){S.accts=(S.accts||[]).filter(function(x){return x.ph!=S.me.ph});S.accts.push(S.me)}
+S.me={name:"",ph:"",c:"Port-Gentil"};delAsk=0;myav="";mode="login";save();draw();
+}
+function delAcc(){
+if(!delAsk){delAsk=1;draw();return}
+var p=S.me.ph;S.accts=(S.accts||[]).filter(function(x){return x.ph!=p});S.ads=S.ads.filter(function(a){return a.ph!=p});
+S.me={name:"",ph:"",c:"Port-Gentil"};delAsk=0;mode="new";save();draw();
+}
+function pf(v){return '<div class="row" style="flex-wrap:nowrap;margin:4px 0 10px"><span class="tag" style="font-size:16px;padding:11px 12px;white-space:nowrap">🇬🇦 +241</span><input id="h" inputmode="numeric" placeholder="06 12 34 56" value="'+esc(v||"")+'" style="margin:0"></div>'}
+function norm(x){var d=String(x).replace(/\D/g,"").replace(/^00/,"");return d&&d.indexOf("241")!==0?"241"+d:d}
+function norm0(x){var d=String(x).replace(/\D/g,"");return d&&d.indexOf("241")!==0?"241"+d:d}
+function signup(){
+return '<div class="card" style="margin-top:24px"><h2 style="margin:0 0 4px">Bienvenue sur Chat<span style="color:var(--pr)">Mrket</span> 👋</h2><div class="sub" style="margin-bottom:16px">Crée ton compte pour acheter et vendre en confiance.</div>'
++avBox(myav)+'<label>Ton nom ou le nom de ta boutique</label><input id="n" maxlength="40" placeholder="Ex : Mireille K.">'
++'<label>Ton numéro WhatsApp</label>'+pf()
++'<label>Ta ville</label><select id="v">'+cities.map(function(c){return '<option>'+c+'</option>'}).join("")+'</select>'
++'<div id="err" class="sub" style="color:#d33;min-height:20px"></div>'
++'<button class="btn" style="width:100%" onclick="signUp()">Créer mon compte</button><button class="btn ghost" style="width:100%;margin-top:10px" onclick="mode=\'login\';draw()">J’ai déjà un compte</button></div>'
++'<div class="note">🛡️ Bientôt : vérification par code SMS et par pièce d’identité pour que chacun puisse faire confiance aux vendeurs.</div>';
+}
+function signUp(){
+var n=document.getElementById("n").value.trim(),h=norm(document.getElementById("h").value),e=document.getElementById("err");
+if(n.length<2){e.textContent="Entre ton nom.";return}
+if(h.length<10){e.textContent="Entre un numéro WhatsApp valide.";return}
+S.me={name:n,ph:h,c:document.getElementById("v").value,av:myav,avt:Date.now()};S.accts=(S.accts||[]).filter(function(x){return x.ph!=h});S.accts.push(S.me);save();city="Toutes";go("home");
+}
+function saveMe(){
+S.me={name:document.getElementById("n").value.trim(),ph:norm(document.getElementById("h").value),c:document.getElementById("v").value,av:S.me.av,avt:S.me.avt};
+S.accts=(S.accts||[]).filter(function(x){return x.ph!=S.me.ph});S.accts.push(S.me);save();go("sell");
+}
+draw();
+</script>
+</body>
+</html>
