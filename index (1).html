@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>ChatMrket</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;--bg:#07161f;--card:#0d2430;--tx:#e8f4f1;--mu:#8fb0ad;--br:#17384a;--pr:#19c37d;--pt:#03140f;--gold:#ffd23f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:76px}
+header{position:sticky;top:0;background:var(--bg);padding:12px 16px 8px;z-index:5}
+h1{margin:0;font-size:22px}h1 span{color:var(--pr)}
+.sub{color:var(--mu);font-size:13px}
+main{padding:4px 16px 16px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--br);border-radius:20px;padding:14px;margin:10px 0;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{border:1px solid var(--br);background:var(--card);color:var(--tx);padding:7px 12px;border-radius:99px;font-size:14px}
+.chip.on{background:linear-gradient(135deg,var(--pr),#1fa2e0);color:var(--pt);border-color:transparent}
+.price{font-weight:700;color:var(--pr);font-size:18px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:var(--bg);color:var(--mu);border:1px solid var(--br)}
+.ok{color:var(--pr);border-color:var(--pr)}
+.sold{opacity:.55}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--br);border-radius:10px;background:var(--card);color:var(--tx);font:inherit;margin:4px 0 10px}
+label{font-size:13px;color:var(--mu)}
+.btn{display:inline-block;border:0;background:linear-gradient(135deg,var(--pr),#1fa2e0);color:var(--pt);padding:11px 16px;border-radius:10px;font:600 15px inherit;font-family:inherit;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--tx);border:1px solid var(--br)}
+.btn[disabled]{opacity:.5}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--br)}
+nav button{flex:1;border:0;background:none;color:var(--mu);padding:10px 0;font:inherit;font-size:12px}
+nav button.on{color:var(--pr);font-weight:700}
+nav b{display:block;font-size:20px}
+.rank{display:flex;gap:12px;align-items:center}
+.n{width:34px;height:34px;border-radius:50%;background:var(--bg);display:grid;place-items:center;font-weight:700}
+.n.g{background:var(--gold);color:#1a1200}
+.gal{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.ph{flex:0 0 85%;width:85%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;scroll-snap-align:start;background:var(--bg)}
+.note{font-size:13px;color:var(--mu);background:var(--card);border:1px dashed var(--br);border-radius:10px;padding:10px;margin:10px 0}
+.err{color:#ff6b6b;font-size:13px;min-height:20px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<header><h1>Chat<span>Mrket</span></h1><div class="sub">Achète et vends en confiance en Afrique</div></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0"></script>
+<script>
+var SB_URL="https://fxzihckwxzktzhpeaftf.supabase.co",SB_KEY="sb_publishable_2KXPxYMpn4QhFYWC7NfFZA_tsUiqOJa";
+var sb=supabase.createClient(SB_URL,SB_KEY);
+var $=function(i){return document.getElementById(i)};
+var U=null,ME=null,ADS=[],PR={},tab="home",city="Toutes",cat="Toutes",mode="new",busy=0,pics=[],myav="",pg=1,dAsk=0,loading=1,last=0;
+var COUNTRIES=[["GA","Gabon","🇬🇦","241",["Port-Gentil","Libreville","Lambaréné","Omboué","Ntoum","Owendo","Akanda","Franceville","Oyem","Moanda","Mouila"]],["CM","Cameroun","🇨🇲","237",["Douala","Yaoundé","Garoua","Bafoussam","Bamenda","Maroua","Ngaoundéré","Bertoua","Kribi"]],["CG","Congo","🇨🇬","242",["Brazzaville","Pointe-Noire","Dolisie","Oyo","Owando"]],["CD","RD Congo","🇨🇩","243",["Kinshasa","Lubumbashi","Goma","Kisangani","Mbuji-Mayi","Bukavu"]],["TD","Tchad","🇹🇩","235",["N’Djamena","Moundou","Sarh","Abéché"]],["CF","Centrafrique","🇨🇫","236",["Bangui","Bimbo"]],["GQ","Guinée équatoriale","🇬🇶","240",["Malabo","Bata"]],["CI","Côte d’Ivoire","🇨🇮","225",["Abidjan","Bouaké","Yamoussoukro","San-Pédro"]],["SN","Sénégal","🇸🇳","221",["Dakar","Thiès","Saint-Louis"]],["BJ","Bénin","🇧🇯","229",["Cotonou","Porto-Novo","Parakou"]],["TG","Togo","🇹🇬","228",["Lomé","Kara"]],["ML","Mali","🇲🇱","223",["Bamako","Sikasso"]],["BF","Burkina Faso","🇧🇫","226",["Ouagadougou","Bobo-Dioulasso"]],["NE","Niger","🇳🇪","227",["Niamey","Zinder"]],["GN","Guinée","🇬🇳","224",["Conakry","Kankan"]],["MA","Maroc","🇲🇦","212",["Casablanca","Rabat","Marrakech"]],["FR","France","🇫🇷","33",["Paris","Lyon","Marseille"]]];
+var CUR="GA";
+var myavBig=null,SEL=null,CUR_CHAT=null,MS=[],poll=null,srch="",CHATS=[];
+function ctry(c){return COUNTRIES.filter(function(x){return x[0]==c})[0]||COUNTRIES[0]}
+function citiesOf(c){return ctry(c)[4]}
+function cOpts(sel){return COUNTRIES.map(function(x){return '<option value="'+x[0]+'" '+(x[0]==sel?"selected":"")+'>'+x[2]+' '+x[1]+' (+'+x[3]+')</option>'}).join("")}
+var cats=["Toutes","Téléphones","Informatique","Mode","Maison","Alimentation","Autre"];
+function esc(x){return String(x==null?"":x).replace(/[&<>"']/g,function(m){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]})}
+function f(n){return Number(n).toLocaleString("fr-FR")+" FCFA"}
+function norm(x){var p=ctry(CUR)[3],d=String(x).replace(/\D/g,"").replace(/^00/,"");return d&&d.indexOf(p)!==0?p+d:d}
+function opts(l,sel){return l.map(function(c){return '<option '+(c==sel?"selected":"")+'>'+c+'</option>'}).join("")}
+async function load(){
+var r=await Promise.all([sb.from("profiles").select("*"),sb.from("ads").select("*").order("created_at",{ascending:false}).limit(300),sb.from("chats").select("*").order("last_at",{ascending:false})]);
+PR={};(r[0].data||[]).forEach(function(x){PR[x.id]=x});ME=U?PR[U.id]||null:null;ADS=r[1].data||[];CHATS=r[2].data||[];last=Date.now();
+}
+(async function(){try{var r=await sb.auth.getSession();U=r.data.session?r.data.session.user:null;if(U)await load()}catch(e){}loading=0;draw()})();
+function go(t){stopPoll();tab=t;dAsk=0;draw();window.scrollTo(0,0);if(t=="chat")poll=setInterval(refreshChats,10000);if(t=="home"||t=="rank"){if(Date.now()-last>30000)load().then(function(){if(tab==t)draw()})}}
+function draw(){
+var app=$("app"),nav=$("nav");
+if(loading){nav.innerHTML="";app.innerHTML='<p class="sub" style="text-align:center;margin-top:40px">Chargement…</p>';return}
+if(U&&!ME){nav.innerHTML="";app.innerHTML='<div class="card"><b>Profil introuvable</b><p class="sub">Réessaie ou déconnecte-toi.</p><button class="btn" onclick="location.reload()">Réessayer</button> <button class="btn ghost" onclick="logout()">Se déconnecter</button></div>';return}
+if(!U){nav.innerHTML="";app.innerHTML=mode=="login"?login():signup();return}
+var pc=CHATS.filter(function(c){return c.status=="pending"&&c.user_b==U.id}).length;var T=[["home","🛍️","Annonces"],["sell","➕","Vendre"],["chat","💬","Discussions"+(pc?" ("+pc+")":"")],["rank","🏆","Classement"],["me","👤","Profil"]];
+nav.innerHTML=T.map(function(x){return '<button class="'+(tab==x[0]?"on":"")+'" onclick="go(\''+x[0]+'\')"><b>'+x[1]+'</b>'+x[2]+'</button>'}).join("");
+app.innerHTML={home:home,sell:sell,chat:chatList,rank:rank,me:me,admin:adminV,seller:sellerV,shop:shopV,conv:convV}[tab]();
+}
+function shrink(file,max,q,data){return new Promise(function(ok,ko){var u=URL.createObjectURL(file),i=new Image();i.onload=function(){var r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);if(data)ok(c.toDataURL("image/jpeg",q));else c.toBlob(function(b){b?ok(b):ko()},"image/jpeg",q)};i.onerror=ko;i.src=u})}
+function avt(d,n){var s="width:34px;height:34px;border-radius:50%;vertical-align:middle;margin-right:6px;display:inline-grid;place-items:center;background:var(--br);font-weight:700;object-fit:cover";return d?'<img alt="" src="'+esc(d)+'" style="'+s+'">':'<span style="'+s+'">'+esc((n||"?").charAt(0).toUpperCase())+'</span>'}
+function avBig(d){var s="width:88px;height:88px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--br);font-size:34px;margin:auto";return d?'<img alt="" src="'+esc(d)+'" style="'+s+'">':'<div style="'+s+'">👤</div>'}
+function avBox(d,ch){return '<div style="text-align:center;margin-bottom:14px"><label style="display:inline-block"><div id="avp">'+avBig(d)+'</div><input type="file" accept="image/*" hidden onchange="'+(ch||"pickAv")+'(this)"><div class="sub" style="margin-top:4px">📸 '+(d?"Changer la photo":"Ajouter une photo de profil")+'</div></label></div>'}
+function pickAv(i){var x=i.files[0];if(!x)return;Promise.all([shrink(x,160,.7,1),shrink(x,700,.8)]).then(function(r){myav=r[0];myavBig=r[1];$("avp").innerHTML=avBig(r[0])})}
+function pf(){return '<label>Pays</label><select id="ct" onchange="setCountry(this.value)">'+cOpts(CUR)+'</select><label>Numéro WhatsApp (sans l’indicatif)</label><div class="row" style="flex-wrap:nowrap;margin:4px 0 10px"><span id="dial" class="tag" style="font-size:16px;padding:11px 12px;white-space:nowrap">+'+ctry(CUR)[3]+'</span><input id="h" inputmode="numeric" placeholder="Ton numéro" style="margin:0"></div>'}
+function setCountry(v){CUR=v;$("dial").textContent="+"+ctry(v)[3];var d=$("cl");if(d)d.innerHTML=citiesOf(v).map(function(c){return '<option value="'+c+'">'}).join("")}
+function citiesIn(){var s={};citiesOf(ME.country).forEach(function(c){s[c]=1});ADS.forEach(function(a){if(a.country==ME.country&&a.city)s[a.city]=1});return Object.keys(s)}
+function signup(){
+return '<div class="card" style="margin-top:24px"><h2 style="margin:0 0 4px">Bienvenue sur Chat<span style="color:var(--pr)">Mrket</span> 👋</h2><div class="sub" style="margin-bottom:16px">Crée ton compte pour acheter et vendre en confiance.</div>'
++avBox(myav)+'<label>Prénom</label><input id="fn" maxlength="30" placeholder="Ex : Mireille"><label>Nom</label><input id="ln" maxlength="30" placeholder="Ex : Nzamba"><label>Date de naissance (18 ans minimum)</label><input id="bd" type="date">'
++''+pf()
++'<label>Ta ville</label><input id="v" list="cl" maxlength="40" placeholder="Ex : Libreville"><datalist id="cl">'+citiesOf(CUR).map(function(c){return '<option value="'+c+'">'}).join("")+'</datalist>'
++'<label>À propos de toi (facultatif)</label><textarea id="bio" rows="2" maxlength="150" placeholder="Ex : Salut ! Je vends des téléphones à Port-Gentil."></textarea><label>Mot de passe (6 caractères minimum)</label><input id="pw" type="password" autocomplete="new-password">'
++'<div id="err" class="err"></div><button id="sb1" class="btn" style="width:100%" onclick="signUp()">Créer mon compte</button><button class="btn ghost" style="width:100%;margin-top:10px" onclick="mode=\'login\';draw()">J’ai déjà un compte</button></div>'
++'<div class="note">🛡️ Bientôt : code SMS et vérification par pièce d’identité.</div>';
+}
+function login(){
+return '<div class="card" style="margin-top:24px"><h2 style="margin:0 0 4px">Content de te revoir 👋</h2><div class="sub" style="margin-bottom:16px">Connecte-toi avec ton numéro WhatsApp.</div>'+pf()
++'<label>Mot de passe</label><input id="pw" type="password" autocomplete="current-password"><div id="err" class="err"></div><button id="sb1" class="btn" style="width:100%" onclick="doLogin()">Me connecter</button><button class="btn ghost" style="width:100%;margin-top:10px" onclick="mode=\'new\';draw()">Créer un compte</button></div>';
+}
+async function signUp(){
+var fn=$("fn").value.trim(),ln=$("ln").value.trim(),n=fn+" "+ln,bd=$("bd").value,h=norm($("h").value),pw=$("pw").value,e=$("err");
+if(fn.length<2||ln.length<2){e.textContent="Entre ton prénom et ton nom.";return}
+if(!bd||!(ageOf(bd)>=18)){e.textContent=bd?"Tu dois avoir 18 ans minimum.":"Entre ta date de naissance.";return}
+if(h.length<10){e.textContent="Entre un numéro WhatsApp valide.";return}
+if(pw.length<6){e.textContent="Mot de passe : 6 caractères minimum.";return}
+if(!$("v").value.trim()){e.textContent="Entre ta ville.";return}
+$("sb1").disabled=true;e.textContent="Création du compte…";
+var r=await sb.auth.signUp({email:h+"@chatmrket.app",password:pw,options:{data:{name:n,phone:h,city:$("v").value.trim(),country:CUR,bio:$("bio").value.trim(),birth_year:parseInt(bd.slice(0,4),10)}}});
+if(r.error){$("sb1").disabled=false;e.textContent=/registered|exists/i.test(r.error.message)?"Ce numéro a déjà un compte. Connecte-toi.":"Erreur : "+r.error.message;return}
+if(!r.data.session){$("sb1").disabled=false;e.textContent="Compte créé, mais la confirmation par e-mail est activée sur le serveur.";return}
+U=r.data.user;
+if(myav){await saveAvatar(myav,myavBig);myav="";myavBig=null}
+await load();go("home");
+}
+async function doLogin(){
+var h=norm($("h").value),pw=$("pw").value,e=$("err");
+if(h.length<10||!pw){e.textContent="Entre ton numéro et ton mot de passe.";return}
+$("sb1").disabled=true;e.textContent="Connexion…";
+var r=await sb.auth.signInWithPassword({email:h+"@chatmrket.app",password:pw});
+if(r.error){$("sb1").disabled=false;e.textContent="Numéro ou mot de passe incorrect.";return}
+U=r.data.user;await load();go("home");
+}
+async function logout(){await sb.auth.signOut();U=ME=null;ADS=[];PR={};mode="login";tab="home";draw()}
+function gal(a){var p=a.photos||[];if(!p.length)return "";return '<div class="gal" style="margin:8px 0">'+p.map(function(d){return '<img class="ph" loading="lazy" decoding="async" alt="" src="'+esc(d)+'">'}).join("")+'</div>'+(p.length>1?'<div class="sub">📷 '+p.length+' photos · glisse pour voir →</div>':'')}
+function card(a){
+var s=PR[a.user_id]||{name:"Vendeur",phone:""},mine=U&&a.user_id==U.id;
+var wa="https://wa.me/"+s.phone+"?text="+encodeURIComponent("Bonjour, je suis intéressé(e) par : "+a.title+" (ChatMrket)");
+return '<div class="card '+(a.sold?"sold":"")+'"><div class="row" style="justify-content:space-between"><b>'+esc(a.title)+'</b>'+(a.sold?'<span class="tag">Vendu</span>':'')+'</div>'
++gal(a)+'<div class="price">'+f(a.price)+'</div><p style="margin:6px 0">'+esc(a.description)+'</p>'
++'<div class="row"><span class="tag">📍 '+esc(a.city)+'</span><span class="tag">'+esc(a.category)+'</span>'+(a.sold?'':'<span class="tag">Qté : '+a.qty+'</span>')+'</div>'
++'<div class="row" style="margin-top:10px;justify-content:space-between"><span><span onclick="openSeller(\''+a.user_id+'\')" style="cursor:pointer;text-decoration:underline dotted">'+avt(s.avatar,s.name)+esc(s.name)+'</span> '+(s.verified?'<span class="tag ok">✓ Vérifié</span>':'<span class="tag">Non vérifié</span>')+'</span>'
++(mine?mineBtns(a):(a.sold?'':'<a class="btn" href="'+wa+'" target="_blank" rel="noopener">WhatsApp</a>'))+'</div></div>';
+}
+function mineBtns(a){var d='<button class="btn ghost" style="color:#ff6b6b" onclick="askDel('+a.id+')">'+(dAsk==a.id?"Confirmer ?":"Supprimer")+'</button>';if(a.sold)return d;return '<div class="row">'+(a.qty>1?'<button class="btn ghost" onclick="sell1('+a.id+')">1 vendu</button>':'')+'<button class="btn ghost" onclick="mark('+a.id+')">'+(a.qty>1?"Tout vendu":"Marquer vendu")+'</button>'+d+'</div>'}
+async function upd(id,ch){var r=await sb.from("ads").update(ch).eq("id",id);if(!r.error)ADS.forEach(function(a){if(a.id==id)Object.assign(a,ch)});draw()}
+function find(id){return ADS.filter(function(a){return a.id==id})[0]}
+function sell1(id){var a=find(id),q=a.qty-1;upd(id,{qty:q,sold_count:a.sold_count+1,sold:q<=0})}
+function mark(id){var a=find(id);upd(id,{qty:0,sold_count:a.sold_count+a.qty,sold:true})}
+function askDel(id){if(dAsk==id){dAsk=0;upd(id,{hidden:true})}else{dAsk=id;draw()}}
+function home(){
+var l=ADS.filter(function(a){return !a.hidden&&a.country==ME.country&&(city=="Toutes"||a.city==city)&&(cat=="Toutes"||a.category==cat)}).sort(function(a,b){return (a.sold?1:0)-(b.sold?1:0)});
+var sh=l.slice(0,20*pg);
+return '<select onchange="city=this.value;pg=1;draw()" aria-label="Ville">'+["Toutes"].concat(citiesIn()).map(function(c){return '<option value="'+c+'" '+(city==c?"selected":"")+'>'+(c=="Toutes"?"📍 Toutes les villes":c)+'</option>'}).join("")+'</select>'
++'<div class="row" style="overflow-x:auto;flex-wrap:nowrap;padding-bottom:4px">'+cats.map(function(c){return '<button class="chip '+(cat==c?"on":"")+'" style="white-space:nowrap" onclick="cat=\''+c+'\';pg=1;draw()">'+c+'</button>'}).join("")+'</div>'
++(sh.length?sh.map(card).join(""):'<div class="note">Aucune annonce pour le moment. Sois le premier à vendre !</div>')
++(l.length>sh.length?'<button class="btn ghost" style="width:100%" onclick="pg++;draw()">Voir plus</button>':'');
+}
+function prevHtml(){return pics.map(function(p,i){return '<div style="position:relative"><img alt="" src="'+p.u+'" style="width:68px;height:68px;object-fit:cover;border-radius:10px"><button onclick="rmPic('+i+')" style="position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#d33;color:#fff;padding:0">×</button></div>'}).join("")}
+function showPrev(m){$("prev").innerHTML=prevHtml();$("cnt").textContent=m||pics.length+"/20 photos"}
+function rmPic(i){pics.splice(i,1);showPrev()}
+function addPics(inp){var fs=[].slice.call(inp.files),i=0;function nx(){if(i>=fs.length||pics.length>=20){inp.value="";showPrev(pics.length>=20&&i<fs.length?"20 photos maximum":"");return}showPrev("Traitement des photos…");shrink(fs[i++],900,.7).then(function(b){pics.push({b:b,u:URL.createObjectURL(b)});showPrev();nx()},function(){nx()})}nx()}
+function sell(){
+return '<div class="card"><b>Publier une annonce</b><br><br><label>Photos (jusqu’à 20)</label><label class="btn ghost" style="display:block;text-align:center;margin:4px 0 8px">📷 Ajouter des photos<input type="file" accept="image/*" multiple hidden onchange="addPics(this)"></label><div id="prev" class="row" style="margin-bottom:4px">'+prevHtml()+'</div><div id="cnt" class="sub" style="margin-bottom:10px">'+pics.length+'/20 photos</div>'
++'<label>Titre</label><input id="t" maxlength="70" placeholder="Ex : Télévision 40 pouces">'
++'<label>Prix (FCFA)</label><input id="p" type="number" inputmode="numeric">'
++'<label>Quantité disponible</label><input id="q" type="number" inputmode="numeric" min="1" value="1">'
++'<label>Catégorie</label><select id="k">'+opts(cats.slice(1))+'</select>'
++'<label>Ville</label><input id="c" list="cl2" maxlength="40" value="'+esc(ME.city||"")+'"><datalist id="cl2">'+citiesOf(ME.country).map(function(c){return '<option value="'+c+'">'}).join("")+'</datalist>'
++'<label>Description</label><textarea id="d" rows="3" maxlength="300" placeholder="État, quartier, livraison…"></textarea>'
++'<button id="pb" class="btn" onclick="pub()">Publier</button></div>';
+}
+async function pub(){
+if(busy)return;
+var t=$("t").value.trim(),p=+$("p").value,q=Math.floor(+$("q").value),e=$("cnt");
+if(!t||!p){e.textContent="Titre et prix obligatoires.";return}
+if(!(q>=1)){e.textContent="Entre une quantité d’au moins 1.";return}
+busy=1;$("pb").disabled=true;e.textContent="Envoi des photos…";
+var st=Date.now();
+var ups=await Promise.all(pics.map(function(x,i){var path=U.id+"/"+st+"_"+i+".jpg";return sb.storage.from("ads").upload(path,x.b,{contentType:"image/jpeg"}).then(function(r){return r.error?null:sb.storage.from("ads").getPublicUrl(path).data.publicUrl})}));
+if(ups.indexOf(null)>=0){e.textContent="Une photo n’a pas pu être envoyée. Réessaie.";busy=0;$("pb").disabled=false;return}
+e.textContent="Publication…";
+var r=await sb.from("ads").insert({user_id:U.id,title:t,price:p,qty:q,category:$("k").value,city:$("c").value.trim(),country:ME.country,description:$("d").value.trim(),photos:ups}).select().single();
+busy=0;
+if(r.error){e.textContent="Erreur : "+r.error.message;$("pb").disabled=false;return}
+ADS.unshift(r.data);pics=[];city="Toutes";cat="Toutes";pg=1;go("home");
+}
+function rank(){
+var m={};ADS.forEach(function(a){if(a.country!=ME.country)return;m[a.user_id]=(m[a.user_id]||0)+a.sold_count});
+var l=Object.keys(m).map(function(k){return{id:k,s:m[k]}}).filter(function(x){return x.s>0}).sort(function(a,b){return b.s-a.s}).slice(0,50);
+return '<h3 style="margin:8px 0 0">Meilleurs vendeurs</h3><div class="sub">Classement par nombre d’articles vendus.</div>'
++(l.length?l.map(function(x,i){var s=PR[x.id]||{name:"Vendeur"};return '<div class="card rank"><div class="n '+(i==0?"g":"")+'">'+(i+1)+'</div><div style="flex:1">'+avt(s.avatar,s.name)+'<b>'+esc(s.name)+'</b> '+(s.verified?'<span class="tag ok">✓ Vérifié</span>':'')+'<div class="sub">'+x.s+' vente(s)</div></div>'+(i==0?'🥇':'')+'</div>'}).join(""):'<div class="note">Pas encore de ventes. Le premier vendeur sera n°1 !</div>');
+}
+function ageOf(d){var b=new Date(d),t=new Date(),a=t.getFullYear()-b.getFullYear();if(t<new Date(t.getFullYear(),b.getMonth(),b.getDate()))a--;return a}
+async function saveAvatar(small,big){var at=new Date().toISOString(),url=null;if(big){var p=U.id+"/avatar_"+Date.now()+".jpg",up=await sb.storage.from("ads").upload(p,big,{contentType:"image/jpeg"});if(!up.error)url=sb.storage.from("ads").getPublicUrl(p).data.publicUrl}
+var r=await sb.from("profiles").update({avatar:small,avatar_big:url,avatar_changed_at:at}).eq("id",U.id);return r.error?null:{big:url,at:at}}
+function viewPhoto(id){var p=PR[id];if(!p||!(p.avatar_big||p.avatar))return;var d=document.createElement("div");d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:50;display:grid;place-items:center;padding:12px";d.innerHTML='<img alt="" src="'+esc(p.avatar_big||p.avatar)+'" style="max-width:100%;max-height:90vh;border-radius:12px"><div style="position:absolute;top:14px;right:18px;color:#fff;font-size:28px">✕</div>';d.onclick=function(){d.remove()};document.body.appendChild(d)}
+function stopPoll(){if(poll){clearInterval(poll);poll=null}}
+function back(t){return '<button class="btn ghost" style="margin:8px 0" onclick="go(\''+t+'\')">← Retour</button>'}
+function shopOn(p){return !!(p&&p.shop_open&&(!p.shop_until||new Date(p.shop_until)>new Date()))}
+function openSeller(id){SEL=id;go("seller")}
+function sellerV(){var p=PR[SEL];if(!p)return back("home")+'<div class="note">Vendeur introuvable.</div>';
+var n=ADS.filter(function(a){return a.user_id==SEL&&!a.hidden&&!a.sold}).length,me=SEL==U.id,c=ctry(p.country),age=p.birth_year?new Date().getFullYear()-p.birth_year:0;
+var big=p.avatar?'<img alt="" src="'+esc(p.avatar)+'" onclick="viewPhoto(\''+p.id+'\')" style="width:140px;height:140px;border-radius:50%;object-fit:cover;cursor:pointer;display:block;margin:auto;background:var(--br)">':'<div style="width:140px;height:140px;border-radius:50%;background:var(--br);display:grid;place-items:center;font-size:56px;margin:auto">'+esc((p.name||"?").charAt(0).toUpperCase())+'</div>';
+return back("home")+'<div class="card" style="text-align:center">'+big+(shopOn(p)?'<button class="btn" style="margin-top:12px" onclick="go(\'shop\')">🏪 Ouvrir la boutique</button>':'')+'<h2 style="margin:12px 0 2px">'+esc(p.name)+'</h2>'+(p.verified?'<span class="tag ok">✓ Vérifié</span>':'<span class="tag">Non vérifié</span>')
++(p.bio?'<p style="margin:12px 0 4px">'+esc(p.bio)+'</p>':'')
++'<div class="sub" style="margin:10px 0;line-height:1.9">'+(age?'🎂 '+age+' ans<br>':'')+'📍 Vit à '+esc(p.city||"?")+', '+c[2]+' '+c[1]+'<br>🛍️ '+n+' article(s) en vente</div>'
++'<div class="row" style="justify-content:center">'+(me?'':'<button class="btn" onclick="startChat(\''+p.id+'\')">💬 Écrire</button><a class="btn ghost" target="_blank" rel="noopener" href="https://wa.me/'+esc(p.phone)+'">WhatsApp</a>')+'</div></div>'}
+function shopV(){var p=PR[SEL];if(!p)return back("home");var l=ADS.filter(function(a){return a.user_id==SEL&&!a.hidden}).sort(function(a,b){return (a.sold?1:0)-(b.sold?1:0)});
+return back("seller")+'<h3 style="margin:8px 0 0">🏪 '+esc(p.shop_name||p.name)+'</h3><div class="sub">'+l.length+' produit(s)</div>'+(l.length?l.map(card).join(""):'<div class="note">Aucun produit pour le moment.</div>')}
+function chatBy(id){return CHATS.filter(function(c){return c.id==id})[0]}
+function other(c){return c.user_a==U.id?c.user_b:c.user_a}
+async function startChat(uid){var c=CHATS.filter(function(x){return (x.user_a==U.id&&x.user_b==uid)||(x.user_a==uid&&x.user_b==U.id)})[0];
+if(!c){var r=await sb.from("chats").insert({user_a:U.id,user_b:uid}).select().single();if(r.error)return;c=r.data;CHATS.unshift(c)}openConv(c.id)}
+function openConv(id){stopPoll();CUR_CHAT=id;MS=[];tab="conv";draw();window.scrollTo(0,0);loadMsgs();poll=setInterval(loadMsgs,4000)}
+async function loadMsgs(){if(tab!="conv")return;var r=await sb.from("messages").select("*").eq("chat_id",CUR_CHAT).order("created_at");var c=await sb.from("chats").select("*").eq("id",CUR_CHAT).single();var old=chatBy(CUR_CHAT),st=old&&old.status;
+if(c.data){CHATS=CHATS.map(function(x){return x.id==c.data.id?c.data:x})}
+var ch=r.data&&r.data.length!=MS.length;if(r.data)MS=r.data;
+if(c.data&&c.data.status!=st)draw();else if(ch)drawMsgs()}
+function bub(m){var me=m.sender==U.id;return '<div style="display:flex;justify-content:'+(me?"flex-end":"flex-start")+'"><div style="max-width:80%;padding:8px 12px;border-radius:14px;margin:3px 0;border:1px solid var(--br);background:'+(me?"var(--pr)":"var(--card)")+';color:'+(me?"var(--pt)":"var(--tx)")+'">'+esc(m.body)+'</div></div>'}
+function drawMsgs(){var b=$("msgs");if(!b){draw();return}b.innerHTML=MS.map(bub).join("");window.scrollTo(0,document.body.scrollHeight)}
+function convV(){var c=chatBy(CUR_CHAT);if(!c)return back("chat");var oid=other(c),o=PR[oid]||{name:"?"},mine=c.user_a==U.id,st=c.status,box;
+var inp='<div class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="mb" maxlength="1000" placeholder="Écris un message…" style="margin:0"><button class="btn" onclick="sendMsg()">Envoyer</button></div>';
+if(st=="pending"&&!mine)box='<div class="note"><b>'+esc(o.name)+'</b> veut discuter avec toi.</div><div class="row"><button class="btn" onclick="answer('+c.id+',\'accepted\')">Accepter</button><button class="btn ghost" onclick="answer('+c.id+',\'declined\')">Refuser</button></div>';
+else if(st=="pending")box=MS.length?'<div class="note">Demande envoyée. Tu pourras continuer quand '+esc(o.name)+' aura accepté.</div>':'<div class="note">Ton premier message sera une demande : '+esc(o.name)+' doit l’accepter avant que vous puissiez discuter.</div>'+inp;
+else if(st=="declined")box='<div class="note">Cette demande a été refusée.</div>';
+else box=inp;
+return '<div class="row" style="margin:8px 0"><button class="btn ghost" onclick="go(\'chat\')">←</button><span onclick="openSeller(\''+oid+'\')" style="cursor:pointer">'+avt(o.avatar,o.name)+'<b>'+esc(o.name)+'</b></span></div><div id="msgs" style="min-height:40vh;margin:8px 0">'+MS.map(bub).join("")+'</div>'+box}
+async function sendMsg(){var i=$("mb"),t=i.value.trim();if(!t)return;i.value="";var r=await sb.from("messages").insert({chat_id:CUR_CHAT,sender:U.id,body:t}).select().single();if(r.error){i.value=t;return}MS.push(r.data);if(chatBy(CUR_CHAT).status=="pending")draw();else drawMsgs()}
+async function answer(id,st){var r=await sb.from("chats").update({status:st}).eq("id",id);if(!r.error){chatBy(id).status=st}draw()}
+async function refreshChats(){var r=await sb.from("chats").select("*").order("last_at",{ascending:false});if(r.data){CHATS=r.data;var f=document.activeElement;if(tab=="chat"&&!(f&&f.tagName=="INPUT"))draw()}}
+function srlHtml(){if(srch.trim().length<2)return "";var q=srch.trim().toLowerCase();var l=Object.keys(PR).map(function(k){return PR[k]}).filter(function(p){return p.id!=U.id&&p.name.toLowerCase().indexOf(q)>=0}).slice(0,8);return l.length?l.map(function(p){return '<div class="card row" style="justify-content:space-between"><span>'+avt(p.avatar,p.name)+esc(p.name)+'</span><button class="btn" onclick="startChat(\''+p.id+'\')">Écrire</button></div>'}).join(""):'<div class="sub">Personne trouvé.</div>'}
+function onSrch(v){srch=v;$("srl").innerHTML=srlHtml()}
+function chatList(){
+function row(c,tag){var o=PR[other(c)]||{name:"?"};return '<div class="card row" style="justify-content:space-between" onclick="openConv('+c.id+')"><span>'+avt(o.avatar,o.name)+'<b>'+esc(o.name)+'</b></span>'+(tag?'<span class="tag">'+tag+'</span>':'')+'</div>'}
+var rq=CHATS.filter(function(c){return c.status=="pending"&&c.user_b==U.id}),ok=CHATS.filter(function(c){return c.status=="accepted"}),sent=CHATS.filter(function(c){return c.status=="pending"&&c.user_a==U.id});
+return '<h3 style="margin:8px 0 0">Discussions</h3><input id="sr" placeholder="🔍 Trouver quelqu’un par son nom" oninput="onSrch(this.value)" value="'+esc(srch)+'" style="margin-top:10px"><div id="srl">'+srlHtml()+'</div>'
++(rq.length?'<h4 style="margin:14px 0 0">Demandes reçues ('+rq.length+')</h4>'+rq.map(function(c){return row(c,"À accepter")}).join(""):"")
++'<h4 style="margin:14px 0 0">Conversations</h4>'+(ok.length?ok.map(function(c){return row(c)}).join(""):'<div class="note">Aucune conversation pour le moment. Appuie sur le nom d’un vendeur, ou cherche quelqu’un ci-dessus.</div>')
++(sent.length?'<h4 style="margin:14px 0 0">Demandes envoyées</h4>'+sent.map(function(c){return row(c,"En attente")}).join(""):"")
++'<div class="note">Les messages vocaux, les groupes et les appels arrivent bientôt.</div>'}
+function shopCard(){var exp=ME.shop_until&&new Date(ME.shop_until)<new Date();return '<div class="card"><b>🏪 Ma boutique</b><div class="sub">Gratuite pour le moment. Elle réunit tous tes produits sur une page à toi.</div>'+(exp?'<div class="err">Ta boutique est suspendue : elle doit être renouvelée.</div>':'')+'<label>Nom de la boutique</label><input id="sn" maxlength="40" value="'+esc(ME.shop_name||"")+'"><button class="btn" onclick="saveShop('+(ME.shop_open?0:1)+')">'+(ME.shop_open?"Fermer ma boutique":"Ouvrir ma boutique")+'</button></div>'}
+async function saveShop(o){var nm=$("sn").value.trim(),r=await sb.from("profiles").update({shop_open:!!o,shop_name:nm||null}).eq("id",U.id);if(!r.error){ME.shop_open=!!o;ME.shop_name=nm||null}draw()}
+function chatTab(){
+var it=[["💬","Discuter","Écrire à un vendeur ou à un acheteur dans l’app"],["📞","Appels audio","Appeler sans quitter ChatMrket"],["🎥","Appels vidéo","Montrer un produit en direct"],["👥","Groupes","Groupes entre vendeurs, par ville ou par produit"]];
+return '<h3 style="margin:8px 0 0">Messages</h3><div class="sub">Bientôt disponible dans ChatMrket</div>'+it.map(function(x){return '<div class="card rank"><div class="n">'+x[0]+'</div><div style="flex:1"><b>'+x[1]+'</b><div class="sub">'+x[2]+'</div></div><span class="tag">Bientôt</span></div>'}).join("")+'<div class="note">En attendant, utilise le bouton WhatsApp sur chaque annonce.</div>';
+}
+function canAv(){return !ME.avatar||!ME.avatar_changed_at||Date.now()-new Date(ME.avatar_changed_at).getTime()>=172800000}
+function avProfile(){if(canAv())return avBox(ME.avatar,"chgAv");var h=Math.ceil((172800000-(Date.now()-new Date(ME.avatar_changed_at).getTime()))/3600000);return '<div style="text-align:center;margin-bottom:14px">'+avBig(ME.avatar)+'<div class="sub" style="margin-top:4px">📸 Tu pourras changer ta photo dans '+(h>24?Math.ceil(h/24)+" jour(s)":h+" h")+'</div></div>'}
+function chgAv(i){var x=i.files[0];if(!x)return;Promise.all([shrink(x,160,.7,1),shrink(x,700,.8)]).then(async function(r){var u=await saveAvatar(r[0],r[1]);if(u){ME.avatar=r[0];ME.avatar_big=u.big;ME.avatar_changed_at=u.at}draw()})}
+function me(){
+return '<div class="card"><b>Mon profil</b><br><br>'+avProfile()+'<label>Nom</label><input id="n" value="'+esc(ME.name)+'" maxlength="40"><label>À propos de toi</label><textarea id="bio" rows="2" maxlength="150" placeholder="Ex : Salut ! Je vends des téléphones.">'+esc(ME.bio||"")+'</textarea>'
++'<label>Numéro WhatsApp</label><div class="tag" style="font-size:16px;padding:11px 12px;margin:4px 0 10px;display:block">'+ctry(ME.country)[2]+' +'+esc(ME.phone)+'</div>'
++'<label>Pays</label><div class="tag" style="font-size:16px;padding:11px 12px;margin:4px 0 10px;display:block">'+ctry(ME.country)[2]+' '+ctry(ME.country)[1]+'</div><label>Ville</label><input id="v" list="cl3" maxlength="40" value="'+esc(ME.city||"")+'"><datalist id="cl3">'+citiesOf(ME.country).map(function(c){return '<option value="'+c+'">'}).join("")+'</datalist><div id="err" class="err"></div>'
++'<button class="btn" onclick="saveMe()">Enregistrer</button></div>'
++shopCard()+'<div class="note">🛡️ Bientôt : badge « Vérifié » avec pièce d’identité et paiement sécurisé.</div>'
++'<button class="btn ghost" onclick="logout()">Se déconnecter</button>'+((ME.is_admin||ME.mod_country)?' <button class="btn ghost" onclick="go(\'admin\')">🔒 Espace admin</button>':'');
+}
+async function saveMe(){
+var n=$("n").value.trim(),e=$("err");if(n.length<2){e.textContent="Entre ton nom.";return}
+var r=await sb.from("profiles").update({name:n,city:$("v").value.trim(),bio:$("bio").value.trim()||null}).eq("id",U.id);
+if(r.error){e.textContent="Erreur : "+r.error.message;return}
+ME.name=n;ME.city=$("v").value.trim();ME.bio=$("bio").value.trim()||null;go("sell");
+}
+async function tv(id){var v=!PR[id].verified,r=await sb.rpc("set_verified",{uid:id,v:v});if(!r.error)PR[id].verified=v;draw()}
+async function admDel(id){if(dAsk==id){dAsk=0;var r=await sb.from("ads").delete().eq("id",id);if(!r.error)ADS=ADS.filter(function(a){return a.id!=id});draw()}else{dAsk=id;draw()}}
+function adminV(){
+if(!(ME.is_admin||ME.mod_country))return '<div class="note">Accès réservé.</div>';
+var us=Object.keys(PR).map(function(k){return PR[k]}).sort(function(a,b){return String(b.created_at).localeCompare(String(a.created_at))});
+return '<div class="row" style="justify-content:space-between;margin:8px 0"><h3 style="margin:0">🔒 Admin</h3><button class="btn ghost" onclick="go(\'me\')">Quitter</button></div>'
++'<h4 style="margin:14px 0 0">Utilisateurs ('+us.length+')</h4>'+us.map(function(x){return '<div class="card"><div>'+avt(x.avatar,x.name)+'<b>'+esc(x.name)+'</b> '+(x.verified?'<span class="tag ok">✓ Vérifié</span>':'')+'</div><div class="sub">+'+esc(x.phone)+' · '+ctry(x.country)[2]+' '+esc(x.city||"")+'</div><div class="row" style="margin-top:10px"><button class="btn ghost" onclick="tv(\''+x.id+'\')">'+(x.verified?"Retirer le badge":"Vérifier")+'</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/'+esc(x.phone)+'">WhatsApp</a></div></div>'}).join("")
++'<h4 style="margin:14px 0 0">Annonces ('+ADS.length+')</h4>'+ADS.map(function(a){var s=PR[a.user_id]||{name:"?"};return '<div class="card row" style="justify-content:space-between"><div><b>'+esc(a.title)+'</b><div class="sub">'+esc(s.name)+' · '+f(a.price)+(a.sold?' · vendu':'')+(a.hidden?' · masquée':'')+'</div></div><button class="btn ghost" style="color:#ff6b6b" onclick="admDel('+a.id+')">'+(dAsk==a.id?"Confirmer ?":"Supprimer")+'</button></div>'}).join("");
+}
+</script>
+</body>
+</html>
