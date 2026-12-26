@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <title>ChatMrket</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#07161f">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{box-sizing:border-box;--bg:#07161f;--card:#0d2430;--tx:#e8f4f1;--mu:#8fb0ad;--br:#17384a;--pr:#19c37d;--pt:#03140f;--gold:#ffd23f;color-scheme:dark}
@@ -50,7 +55,7 @@ var $=function(i){return document.getElementById(i)};
 var U=null,ME=null,ADS=[],PR={},tab="home",city="Toutes",cat="Toutes",mode="new",busy=0,pics=[],myav="",pg=1,dAsk=0,loading=1,last=0;
 var COUNTRIES=[["GA","Gabon","🇬🇦","241",["Port-Gentil","Libreville","Lambaréné","Omboué","Ntoum","Owendo","Akanda","Franceville","Oyem","Moanda","Mouila"]],["CM","Cameroun","🇨🇲","237",["Douala","Yaoundé","Garoua","Bafoussam","Bamenda","Maroua","Ngaoundéré","Bertoua","Kribi"]],["CG","Congo","🇨🇬","242",["Brazzaville","Pointe-Noire","Dolisie","Oyo","Owando"]],["CD","RD Congo","🇨🇩","243",["Kinshasa","Lubumbashi","Goma","Kisangani","Mbuji-Mayi","Bukavu"]],["TD","Tchad","🇹🇩","235",["N’Djamena","Moundou","Sarh","Abéché"]],["CF","Centrafrique","🇨🇫","236",["Bangui","Bimbo"]],["GQ","Guinée équatoriale","🇬🇶","240",["Malabo","Bata"]],["CI","Côte d’Ivoire","🇨🇮","225",["Abidjan","Bouaké","Yamoussoukro","San-Pédro"]],["SN","Sénégal","🇸🇳","221",["Dakar","Thiès","Saint-Louis"]],["BJ","Bénin","🇧🇯","229",["Cotonou","Porto-Novo","Parakou"]],["TG","Togo","🇹🇬","228",["Lomé","Kara"]],["ML","Mali","🇲🇱","223",["Bamako","Sikasso"]],["BF","Burkina Faso","🇧🇫","226",["Ouagadougou","Bobo-Dioulasso"]],["NE","Niger","🇳🇪","227",["Niamey","Zinder"]],["GN","Guinée","🇬🇳","224",["Conakry","Kankan"]],["MA","Maroc","🇲🇦","212",["Casablanca","Rabat","Marrakech"]],["FR","France","🇫🇷","33",["Paris","Lyon","Marseille"]]];
 var CUR="GA";
-var myavBig=null,SEL=null,CUR_CHAT=null,MS=[],poll=null,srch="",CHATS=[];
+var REC=null,RCH=[],RT=null,RS=0,myavBig=null,SEL=null,CUR_CHAT=null,MS=[],poll=null,srch="",CHATS=[];
 function ctry(c){return COUNTRIES.filter(function(x){return x[0]==c})[0]||COUNTRIES[0]}
 function citiesOf(c){return ctry(c)[4]}
 function cOpts(sel){return COUNTRIES.map(function(x){return '<option value="'+x[0]+'" '+(x[0]==sel?"selected":"")+'>'+x[2]+' '+x[1]+' (+'+x[3]+')</option>'}).join("")}
@@ -64,7 +69,7 @@ var r=await Promise.all([sb.from("profiles").select("*"),sb.from("ads").select("
 PR={};(r[0].data||[]).forEach(function(x){PR[x.id]=x});ME=U?PR[U.id]||null:null;ADS=r[1].data||[];CHATS=r[2].data||[];last=Date.now();
 }
 (async function(){try{var r=await sb.auth.getSession();U=r.data.session?r.data.session.user:null;if(U)await load()}catch(e){}loading=0;draw()})();
-function go(t){stopPoll();tab=t;dAsk=0;draw();window.scrollTo(0,0);if(t=="chat")poll=setInterval(refreshChats,10000);if(t=="home"||t=="rank"){if(Date.now()-last>30000)load().then(function(){if(tab==t)draw()})}}
+function go(t){stopPoll();if(REC)micStop(false);tab=t;dAsk=0;draw();window.scrollTo(0,0);if(t=="chat")poll=setInterval(refreshChats,10000);if(t=="home"||t=="rank"){if(Date.now()-last>30000)load().then(function(){if(tab==t)draw()})}}
 function draw(){
 var app=$("app"),nav=$("nav");
 if(loading){nav.innerHTML="";app.innerHTML='<p class="sub" style="text-align:center;margin-top:40px">Chargement…</p>';return}
@@ -115,7 +120,7 @@ var h=norm($("h").value),pw=$("pw").value,e=$("err");
 if(h.length<10||!pw){e.textContent="Entre ton numéro et ton mot de passe.";return}
 $("sb1").disabled=true;e.textContent="Connexion…";
 var r=await sb.auth.signInWithPassword({email:h+"@chatmrket.app",password:pw});
-if(r.error){$("sb1").disabled=false;e.textContent="Numéro ou mot de passe incorrect.";return}
+if(r.error){$("sb1").disabled=false;e.textContent=/fetch|network|load failed/i.test(r.error.message)?"Impossible de joindre le serveur. Vérifie ta connexion internet.":"Numéro ou mot de passe incorrect.";return}
 U=r.data.user;await load();go("home");
 }
 async function logout(){await sb.auth.signOut();U=ME=null;ADS=[];PR={};mode="login";tab="home";draw()}
@@ -182,6 +187,15 @@ function ageOf(d){var b=new Date(d),t=new Date(),a=t.getFullYear()-b.getFullYear
 async function saveAvatar(small,big){var at=new Date().toISOString(),url=null;if(big){var p=U.id+"/avatar_"+Date.now()+".jpg",up=await sb.storage.from("ads").upload(p,big,{contentType:"image/jpeg"});if(!up.error)url=sb.storage.from("ads").getPublicUrl(p).data.publicUrl}
 var r=await sb.from("profiles").update({avatar:small,avatar_big:url,avatar_changed_at:at}).eq("id",U.id);return r.error?null:{big:url,at:at}}
 function viewPhoto(id){var p=PR[id];if(!p||!(p.avatar_big||p.avatar))return;var d=document.createElement("div");d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:50;display:grid;place-items:center;padding:12px";d.innerHTML='<img alt="" src="'+esc(p.avatar_big||p.avatar)+'" style="max-width:100%;max-height:90vh;border-radius:12px"><div style="position:absolute;top:14px;right:18px;color:#fff;font-size:28px">✕</div>';d.onclick=function(){d.remove()};document.body.appendChild(d)}
+function fmt(s){s=s||0;return Math.floor(s/60)+":"+("0"+(s%60)).slice(-2)}
+function recUI(on){var m=$("mic");if(!m)return;m.textContent=on?"⏹ "+fmt(RS):"🎤";var x=$("micx");if(x)x.style.display=on?"inline-block":"none"}
+function micToggle(){if(REC)micStop(true);else micStart()}
+async function micStart(){try{var st=await navigator.mediaDevices.getUserMedia({audio:true}),mt=MediaRecorder.isTypeSupported("audio/webm;codecs=opus")?"audio/webm;codecs=opus":(MediaRecorder.isTypeSupported("audio/mp4")?"audio/mp4":"");REC=mt?new MediaRecorder(st,{mimeType:mt}):new MediaRecorder(st);RCH=[];REC.ondataavailable=function(e){if(e.data.size)RCH.push(e.data)};REC.start();RS=0;recUI(1);RT=setInterval(function(){RS++;if(RS>=60)micStop(true);else recUI(1)},1000)}catch(e){REC=null;var i=$("mb");if(i)i.placeholder="Micro refusé : autorise-le dans Chrome"}}
+function micStop(send){clearInterval(RT);if(!REC)return;var r=REC,secs=RS;REC=null;r.onstop=async function(){r.stream.getTracks().forEach(function(t){t.stop()});recUI(0);if(!send||secs<1)return;var type=r.mimeType||"audio/webm",ext=type.indexOf("mp4")>=0?"m4a":"webm",b=new Blob(RCH,{type:type}),p=U.id+"/"+Date.now()+"."+ext;var up=await sb.storage.from("voice").upload(p,b,{contentType:type});if(up.error)return;var m=await sb.from("messages").insert({chat_id:CUR_CHAT,sender:U.id,body:"🎤",audio_path:p,audio_secs:secs}).select().single();if(!m.error){MS.push(m.data);if(chatBy(CUR_CHAT).status=="pending")draw();else drawMsgs()}};r.stop()}
+async function playV(btn,path){btn.textContent="…";var r=await sb.storage.from("voice").createSignedUrl(path,3600);if(r.error){btn.textContent="Erreur";return}var a=new Audio(r.data.signedUrl);a.onended=function(){btn.textContent="▶"};btn.textContent="⏸";a.play();btn.onclick=function(){if(a.paused){a.play();btn.textContent="⏸"}else{a.pause();btn.textContent="▶"}}}
+var EYE_O='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_C='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9c3 6 15 6 18 0"/><path d="M6 14l-2 3M12 16v3M18 14l2 3"/></svg>';
+function sig(a){return a.length+":"+a.filter(function(m){return m.seen_at}).length}
+async function markSeen(){if(tab!="conv"||document.visibilityState!="visible")return;var un=MS.filter(function(m){return m.sender!=U.id&&!m.seen_at});if(!un.length)return;var now=new Date().toISOString(),r=await sb.from("messages").update({seen_at:now}).eq("chat_id",CUR_CHAT).neq("sender",U.id).is("seen_at",null);if(!r.error)MS.forEach(function(m){if(m.sender!=U.id&&!m.seen_at)m.seen_at=now})}
 function stopPoll(){if(poll){clearInterval(poll);poll=null}}
 function back(t){return '<button class="btn ghost" style="margin:8px 0" onclick="go(\''+t+'\')">← Retour</button>'}
 function shopOn(p){return !!(p&&p.shop_open&&(!p.shop_until||new Date(p.shop_until)>new Date()))}
@@ -202,12 +216,12 @@ if(!c){var r=await sb.from("chats").insert({user_a:U.id,user_b:uid}).select().si
 function openConv(id){stopPoll();CUR_CHAT=id;MS=[];tab="conv";draw();window.scrollTo(0,0);loadMsgs();poll=setInterval(loadMsgs,4000)}
 async function loadMsgs(){if(tab!="conv")return;var r=await sb.from("messages").select("*").eq("chat_id",CUR_CHAT).order("created_at");var c=await sb.from("chats").select("*").eq("id",CUR_CHAT).single();var old=chatBy(CUR_CHAT),st=old&&old.status;
 if(c.data){CHATS=CHATS.map(function(x){return x.id==c.data.id?c.data:x})}
-var ch=r.data&&r.data.length!=MS.length;if(r.data)MS=r.data;
-if(c.data&&c.data.status!=st)draw();else if(ch)drawMsgs()}
-function bub(m){var me=m.sender==U.id;return '<div style="display:flex;justify-content:'+(me?"flex-end":"flex-start")+'"><div style="max-width:80%;padding:8px 12px;border-radius:14px;margin:3px 0;border:1px solid var(--br);background:'+(me?"var(--pr)":"var(--card)")+';color:'+(me?"var(--pt)":"var(--tx)")+'">'+esc(m.body)+'</div></div>'}
+var ch=r.data&&sig(r.data)!=sig(MS);if(r.data)MS=r.data;
+if(c.data&&c.data.status!=st)draw();else if(ch)drawMsgs();markSeen()}
+function bub(m){var me=m.sender==U.id;return '<div style="display:flex;justify-content:'+(me?"flex-end":"flex-start")+'"><div style="max-width:80%;padding:8px 12px;border-radius:14px;margin:3px 0;border:1px solid var(--br);background:'+(me?"var(--pr)":"var(--card)")+';color:'+(me?"var(--pt)":"var(--tx)")+'">'+(m.audio_path?'<button class="btn ghost" style="padding:6px 12px;margin-right:6px" onclick="playV(this,\''+esc(m.audio_path)+'\')">▶</button>🎤 '+fmt(m.audio_secs):esc(m.body))+(me?'<div style="text-align:right;margin-top:3px;line-height:0'+(m.seen_at?'':';filter:blur(1.3px);opacity:.65')+'">'+(m.seen_at?EYE_O:EYE_C)+'</div>':'')+'</div></div>'}
 function drawMsgs(){var b=$("msgs");if(!b){draw();return}b.innerHTML=MS.map(bub).join("");window.scrollTo(0,document.body.scrollHeight)}
 function convV(){var c=chatBy(CUR_CHAT);if(!c)return back("chat");var oid=other(c),o=PR[oid]||{name:"?"},mine=c.user_a==U.id,st=c.status,box;
-var inp='<div class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="mb" maxlength="1000" placeholder="Écris un message…" style="margin:0"><button class="btn" onclick="sendMsg()">Envoyer</button></div>';
+var inp='<div class="row" style="flex-wrap:nowrap;margin-top:8px"><input id="mb" maxlength="1000" placeholder="Écris un message…" style="margin:0"><button id="micx" class="btn ghost" style="display:none;color:#ff6b6b" onclick="micStop(false)">✕</button><button id="mic" class="btn ghost" onclick="micToggle()">🎤</button><button class="btn" onclick="sendMsg()">Envoyer</button></div>';
 if(st=="pending"&&!mine)box='<div class="note"><b>'+esc(o.name)+'</b> veut discuter avec toi.</div><div class="row"><button class="btn" onclick="answer('+c.id+',\'accepted\')">Accepter</button><button class="btn ghost" onclick="answer('+c.id+',\'declined\')">Refuser</button></div>';
 else if(st=="pending")box=MS.length?'<div class="note">Demande envoyée. Tu pourras continuer quand '+esc(o.name)+' aura accepté.</div>':'<div class="note">Ton premier message sera une demande : '+esc(o.name)+' doit l’accepter avant que vous puissiez discuter.</div>'+inp;
 else if(st=="declined")box='<div class="note">Cette demande a été refusée.</div>';
