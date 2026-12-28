@@ -45,9 +45,16 @@ nav b{display:block;font-size:20px}
 </head>
 <body>
 <header><h1>Chat<span>Mrket</span></h1><div class="sub">Achète et vends en confiance en Afrique</div></header>
-<main id="app"></main>
+<main id="app"><p class="sub" style="text-align:center;margin-top:40px">Chargement…</p></main>
 <nav id="nav"></nav>
+<script>
+window.__ok=0;
+function __fail(){var a=document.getElementById("app");if(a&&!window.__ok)a.innerHTML='<div class="card" style="margin-top:20px"><b>ChatMrket n’arrive pas à se charger</b><p class="sub">Vérifie ta connexion internet. Si tu as ouvert ce lien depuis Facebook ou une autre application, ouvre-le plutôt dans <b>Chrome</b> : appuie sur ⋮ en haut, puis sur « Ouvrir dans le navigateur » ou « Ouvrir dans Chrome ».</p><p class="sub">alls26.github.io/ChatMrket</p></div>'}
+window.addEventListener("error",function(){setTimeout(__fail,50)},true);
+setTimeout(function(){if(!window.__ok)__fail()},9000);
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0"></script>
+<script>window.supabase||document.write('<script src="https://unpkg.com/@supabase/supabase-js@2.50.0"><\/script>')</script>
 <script>
 var SB_URL="https://fxzihckwxzktzhpeaftf.supabase.co",SB_KEY="sb_publishable_2KXPxYMpn4QhFYWC7NfFZA_tsUiqOJa";
 var sb=supabase.createClient(SB_URL,SB_KEY);
@@ -68,7 +75,7 @@ async function load(){
 var r=await Promise.all([sb.from("profiles").select("*"),sb.from("ads").select("*").order("created_at",{ascending:false}).limit(300),sb.from("chats").select("*").order("last_at",{ascending:false})]);
 PR={};(r[0].data||[]).forEach(function(x){PR[x.id]=x});ME=U?PR[U.id]||null:null;ADS=r[1].data||[];CHATS=r[2].data||[];last=Date.now();
 }
-(async function(){try{var r=await sb.auth.getSession();U=r.data.session?r.data.session.user:null;if(U)await load()}catch(e){}loading=0;draw()})();
+(async function(){try{var r=await sb.auth.getSession();U=r.data.session?r.data.session.user:null;if(U)await load()}catch(e){}loading=0;draw();window.__ok=1})();
 function go(t){stopPoll();if(REC)micStop(false);tab=t;dAsk=0;draw();window.scrollTo(0,0);if(t=="chat")poll=setInterval(refreshChats,10000);if(t=="home"||t=="rank"){if(Date.now()-last>30000)load().then(function(){if(tab==t)draw()})}}
 function draw(){
 var app=$("app"),nav=$("nav");
